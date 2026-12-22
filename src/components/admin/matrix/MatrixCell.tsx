@@ -1,7 +1,6 @@
 "use client";
 
 import { Pencil, Plus, Send } from "lucide-react";
-import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -10,13 +9,12 @@ import { formatDateTime } from "@/lib/format";
 import type { Channel, Template, Trigger } from "@/lib/types";
 import { VarText } from "../VarText";
 import { WhatsAppStatusBadge } from "../WhatsAppStatusBadge";
+import { ChannelToggle } from "./ChannelToggle";
 
 export interface CellActions {
   onCreate(trigger: Trigger, channel: Channel): void;
   onEdit(trigger: Trigger, template: Template): void;
   onTest(trigger: Trigger, template: Template): void;
-  /** The on/off control (FE-13). */
-  renderToggle?(trigger: Trigger, template: Template): ReactNode;
 }
 
 /** Why a filled cell won't send even when switched on. */
@@ -96,11 +94,7 @@ export function MatrixCell({
         <LastTest test={template.last_test} />
       </div>
       <div className="mt-auto flex items-center gap-1">
-        {actions.renderToggle ? (
-          actions.renderToggle(trigger, template)
-        ) : (
-          <Badge tone={template.is_enabled ? "green" : "gray"}>{template.is_enabled ? "On" : "Off"}</Badge>
-        )}
+        <ChannelToggle trigger={trigger} template={template} />
         <span className="flex-1" />
         <Button
           variant="ghost"

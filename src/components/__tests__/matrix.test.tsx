@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MatrixCell } from "@/components/admin/matrix/MatrixCell";
 import { MatrixView, matrixSummary } from "@/components/admin/matrix/NotificationMatrix";
+import { queryWrapper } from "@/test/dom";
 import { makeMatrix, makeTemplate, makeTrigger } from "@/test/fixtures";
 
 function actions() {
@@ -20,31 +21,31 @@ function actions() {
 describe("MatrixCell", () => {
   it("empty cell offers Create", async () => {
     const a = actions();
-    render(<MatrixCell trigger={makeTrigger()} channel="webpush" template={null} actions={a} />);
+    render(<MatrixCell trigger={makeTrigger()} channel="webpush" template={null} actions={a} />, { wrapper: queryWrapper() });
     await userEvent.click(screen.getByRole("button", { name: "Create Web Push template for Login" }));
     expect(a.onCreate).toHaveBeenCalledWith(expect.objectContaining({ key: "login" }), "webpush");
   });
 
   it("filled cell shows text, state and Edit/Test", async () => {
     const a = actions();
-    render(<MatrixCell trigger={makeTrigger()} channel="email" template={makeTemplate()} actions={a} />);
+    render(<MatrixCell trigger={makeTrigger()} channel="email" template={makeTemplate()} actions={a} />, { wrapper: queryWrapper() });
     expect(screen.getByText("You logged in")).toBeInTheDocument();
     expect(screen.getByText("{{first_name}}")).toHaveClass("var-chip");
-    expect(screen.getByText("On")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Turn Login Email on/off" })).toBeChecked();
     await userEvent.click(screen.getByRole("button", { name: "Test send Email for Login" }));
     expect(a.onTest).toHaveBeenCalled();
   });
 
   it("explains a WhatsApp template that is not approved", () => {
     const template = makeTemplate({ channel: "whatsapp", subject: null, wa_status: "PENDING", is_ready: false });
-    render(<MatrixCell trigger={makeTrigger()} channel="whatsapp" template={template} actions={actions()} />);
+    render(<MatrixCell trigger={makeTrigger()} channel="whatsapp" template={template} actions={actions()} />, { wrapper: queryWrapper() });
     expect(screen.getByText("Pending")).toBeInTheDocument();
     expect(screen.getByText("won't send until approved")).toBeInTheDocument();
   });
 
   it("flags an incomplete email template", () => {
     const template = makeTemplate({ is_ready: false });
-    render(<MatrixCell trigger={makeTrigger()} channel="email" template={template} actions={actions()} />);
+    render(<MatrixCell trigger={makeTrigger()} channel="email" template={template} actions={actions()} />, { wrapper: queryWrapper() });
     expect(screen.getByText("Incomplete")).toBeInTheDocument();
   });
 });
@@ -53,7 +54,7 @@ describe("MatrixView", () => {
   it("renders one row per trigger and a summary", () => {
     const matrix = makeMatrix();
     expect(matrixSummary(matrix)).toEqual({ triggers: 2, total: 6, configured: 2, enabled: 2 });
-    render(<MatrixView matrix={matrix} actions={actions()} />);
+    render(<MatrixView matrix={matrix} actions={actions()} />, { wrapper: queryWrapper() });
     const table = screen.getByRole("table");
     expect(within(table).getAllByRole("row")).toHaveLength(3); // header + 2
     expect(within(table).getByText("inactivity · 7 days")).toBeInTheDocument();
@@ -63,7 +64,7 @@ describe("MatrixView", () => {
   });
 
   it("hides Delete for system triggers", async () => {
-    render(<MatrixView matrix={makeMatrix()} actions={actions()} />);
+    render(<MatrixView matrix={makeMatrix()} actions={actions()} />, { wrapper: queryWrapper() });
     const table = screen.getByRole("table");
     await userEvent.click(within(table).getByRole("button", { name: "Actions for Login" }));
     expect(screen.getByRole("menuitem", { name: "Edit" })).toBeInTheDocument();
