@@ -59,8 +59,12 @@ export interface MatrixRow {
   cells: Record<Channel, Template | null>;
 }
 
+/** "text": WhatsApp is sent as a plain text message (no Meta approval, CR-01). "template": Meta templates + approval. */
+export type WhatsAppMode = "text" | "template";
+
 export interface Matrix {
   channels: Channel[];
+  whatsapp_mode: WhatsAppMode;
   rows: MatrixRow[];
 }
 

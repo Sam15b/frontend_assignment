@@ -38,9 +38,25 @@ describe("MatrixCell", () => {
 
   it("explains a WhatsApp template that is not approved", () => {
     const template = makeTemplate({ channel: "whatsapp", subject: null, wa_status: "PENDING", is_ready: false });
-    render(<MatrixCell trigger={makeTrigger()} channel="whatsapp" template={template} actions={actions()} />, { wrapper: queryWrapper() });
+    render(<MatrixCell trigger={makeTrigger()} channel="whatsapp" template={template} actions={actions()} />, {
+      wrapper: queryWrapper({ whatsappMode: "template" }),
+    });
     expect(screen.getByText("Pending")).toBeInTheDocument();
     expect(screen.getByText("won't send until approved")).toBeInTheDocument();
+  });
+
+  it("shows no approval status for a WhatsApp template in text mode", () => {
+    const template = makeTemplate({ channel: "whatsapp", subject: null, wa_status: "DRAFT", is_ready: true, is_enabled: true });
+    render(<MatrixCell trigger={makeTrigger()} channel="whatsapp" template={template} actions={actions()} />, { wrapper: queryWrapper() });
+    expect(screen.queryByText("Draft")).not.toBeInTheDocument();
+    expect(screen.queryByText("won't send until approved")).not.toBeInTheDocument();
+    expect(screen.queryByText("Not approved yet")).not.toBeInTheDocument();
+  });
+
+  it("flags an incomplete WhatsApp template in text mode as Incomplete", () => {
+    const template = makeTemplate({ channel: "whatsapp", subject: null, body: "", wa_status: "DRAFT", is_ready: false });
+    render(<MatrixCell trigger={makeTrigger()} channel="whatsapp" template={template} actions={actions()} />, { wrapper: queryWrapper() });
+    expect(screen.getByText("Incomplete")).toBeInTheDocument();
   });
 
   it("flags an incomplete email template", () => {

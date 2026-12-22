@@ -1,4 +1,4 @@
-import type { Matrix, Template, Trigger } from "@/lib/types";
+import type { Matrix, Template, Trigger, WhatsAppMode } from "@/lib/types";
 
 export function makeTrigger(overrides: Partial<Trigger> = {}): Trigger {
   return {
@@ -43,7 +43,7 @@ export function makeTemplate(overrides: Partial<Template> = {}): Template {
   };
 }
 
-export function makeMatrix(): Matrix {
+export function makeMatrix(whatsapp_mode: WhatsAppMode = "text"): Matrix {
   const login = makeTrigger();
   const week = makeTrigger({
     id: 2,
@@ -55,6 +55,7 @@ export function makeMatrix(): Matrix {
   });
   return {
     channels: ["whatsapp", "email", "webpush"],
+    whatsapp_mode,
     rows: [
       {
         trigger: login,

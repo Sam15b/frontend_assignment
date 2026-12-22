@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { CHANNEL_META } from "@/lib/channels";
 import { formatDateTime } from "@/lib/format";
-import type { Channel, Template, Trigger } from "@/lib/types";
+import { useWhatsAppMode } from "@/lib/queries";
+import type { Channel, Template, Trigger, WhatsAppMode } from "@/lib/types";
 import { VarText } from "../VarText";
 import { WhatsAppStatusBadge } from "../WhatsAppStatusBadge";
 import { ChannelToggle } from "./ChannelToggle";
@@ -19,9 +20,11 @@ export interface CellActions {
 }
 
 /** Why a filled cell won't send even when switched on. */
-export function notReadyReason(template: Template): string | null {
+export function notReadyReason(template: Template, mode: WhatsAppMode = "text"): string | null {
   if (template.is_ready) return null;
-  if (template.channel === "whatsapp" && template.wa_status !== "APPROVED") return "Not approved yet";
+  if (mode === "template" && template.channel === "whatsapp" && template.wa_status !== "APPROVED") {
+    return "Not approved yet";
+  }
   return "Incomplete";
 }
 
@@ -49,6 +52,8 @@ export function MatrixCell({
   actions: CellActions;
 }) {
   const channelLabel = CHANNEL_META[channel].label;
+  const whatsappMode = useWhatsAppMode();
+  const approval = channel === "whatsapp" && whatsappMode === "template";
 
   if (!template) {
     return (
@@ -65,7 +70,7 @@ export function MatrixCell({
   }
 
   const heading = template.subject || template.title;
-  const reason = notReadyReason(template);
+  const reason = notReadyReason(template, approval ? "template" : "text");
 
   return (
     <div className="flex h-full min-h-24 flex-col gap-2 rounded-xl border border-border bg-card p-3">
@@ -85,11 +90,9 @@ export function MatrixCell({
         </span>
       </button>
       <div className="flex flex-wrap items-center gap-1.5">
-        {channel === "whatsapp" && (
-          <WhatsAppStatusBadge status={template.wa_status} reason={template.wa_rejection_reason} />
-        )}
-        {reason && template.channel !== "whatsapp" && <Badge tone="amber">{reason}</Badge>}
-        {reason && template.channel === "whatsapp" && template.is_enabled && (
+        {approval && <WhatsAppStatusBadge status={template.wa_status} reason={template.wa_rejection_reason} />}
+        {reason && !approval && <Badge tone="amber">{reason}</Badge>}
+        {reason && approval && template.is_enabled && (
           <span className="text-xs text-amber-600">won&apos;t send until approved</span>
         )}
         <LastTest test={template.last_test} />

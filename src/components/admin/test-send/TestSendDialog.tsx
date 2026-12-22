@@ -15,13 +15,14 @@ import { useAuth } from "@/lib/auth";
 import { CHANNEL_META } from "@/lib/channels";
 import { initialValues } from "@/lib/editor";
 import { isSubscribed } from "@/lib/onesignal";
-import { useTestSend, useToggleTemplate, useVariables } from "@/lib/queries";
+import { useTestSend, useToggleTemplate, useVariables, useWhatsAppMode } from "@/lib/queries";
 import type { Template, TestSendResult, Trigger } from "@/lib/types";
 import { MessageSkin, renderLocally } from "../editor/PreviewPane";
 
 const HINTS = {
   email: "Check your inbox (and the spam folder).",
-  whatsapp: "Check WhatsApp on your phone.",
+  whatsapp:
+    "Check WhatsApp on your phone. If nothing arrives, send \"hi\" from your phone to the business number (24-hour window) and try again.",
   webpush: "Look for the browser pop-up.",
 } as const;
 
@@ -30,6 +31,9 @@ export function testSendError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === "whatsapp_not_approved" || (error.status === 409 && error.message.includes("approv"))) {
       return "This WhatsApp template isn't approved yet — submit it and sync until APPROVED first.";
+    }
+    if (error.code === "whatsapp_text_mode") {
+      return "Not needed: WhatsApp sends plain text messages, so there's nothing to approve.";
     }
     if (error.status === 429) return "Too many tests — wait a minute and try again.";
   }
@@ -58,7 +62,8 @@ export function TestSendDialog({ trigger, template, onClose }: { trigger: Trigge
   const values = initialValues(trigger.key, channel, template);
   const preview = renderLocally(channel, { ...values, sample_values: { ...values.sample_values, ...context } }, samples);
   const browserSubscribed = isSubscribed(push);
-  const notApproved = channel === "whatsapp" && template.wa_status !== "APPROVED";
+  const whatsappMode = useWhatsAppMode();
+  const notApproved = channel === "whatsapp" && whatsappMode === "template" && template.wa_status !== "APPROVED";
 
   async function onSend() {
     setProblem(null);

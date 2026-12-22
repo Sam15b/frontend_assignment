@@ -13,14 +13,17 @@ import { TestSendDialog, testSendError } from "@/components/admin/test-send/Test
 import { ApiError } from "@/lib/api";
 import { makeTemplate, makeTrigger } from "@/test/fixtures";
 import { mockApi, polyfillDialog, queryWrapper } from "@/test/dom";
+import type { WhatsAppMode } from "@/lib/types";
 
 beforeAll(polyfillDialog);
 afterEach(() => vi.unstubAllGlobals());
 
 const sent = { log_id: 5, status: "sent", provider_message_id: "pm-1", error: null, recipient: "a***@example.com", rendered: {} };
 
-function open(template = makeTemplate({ is_enabled: false })) {
-  render(<TestSendDialog trigger={makeTrigger()} template={template} onClose={vi.fn()} />, { wrapper: queryWrapper() });
+function open(template = makeTemplate({ is_enabled: false }), whatsappMode: WhatsAppMode = "text") {
+  render(<TestSendDialog trigger={makeTrigger()} template={template} onClose={vi.fn()} />, {
+    wrapper: queryWrapper({ whatsappMode }),
+  });
 }
 
 describe("TestSendDialog", () => {
@@ -73,10 +76,25 @@ describe("TestSendDialog", () => {
     expect(await screen.findByText(/browser pop-up/)).toBeInTheDocument();
   });
 
-  it("blocks testing an unapproved WhatsApp template", () => {
-    open(makeTemplate({ id: 13, channel: "whatsapp", subject: null, wa_status: "PENDING", is_ready: false }));
+  it("blocks testing an unapproved WhatsApp template in template mode", () => {
+    open(makeTemplate({ id: 13, channel: "whatsapp", subject: null, wa_status: "PENDING", is_ready: false }), "template");
     expect(screen.getByRole("button", { name: "Send test" })).toBeDisabled();
     expect(screen.getByText("Not approved yet")).toBeInTheDocument();
+  });
+
+  it("sends a WhatsApp test without approval in text mode", async () => {
+    const api = mockApi([["POST", "/admin/templates/14/test/", 200, { ...sent, provider_message_id: "wamid.1" }]]);
+    open(makeTemplate({ id: 14, channel: "whatsapp", subject: null, wa_status: "DRAFT", is_ready: true, is_enabled: true }));
+    expect(screen.queryByText("Not approved yet")).not.toBeInTheDocument();
+    const send = screen.getByRole("button", { name: "Send test" });
+    expect(send).toBeEnabled();
+    await userEvent.click(send);
+    expect(await screen.findByText(/24-hour window/)).toBeInTheDocument();
+    expect(api.bodyOf("POST", "/admin/templates/14/test/")).toBeDefined();
+  });
+
+  it("maps the text-mode 409 to a readable message", () => {
+    expect(testSendError(new ApiError(409, { detail: "x", code: "whatsapp_text_mode" }))).toMatch(/plain text/);
   });
 
   it("maps 409 and 429 to actionable messages", () => {
