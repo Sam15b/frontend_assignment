@@ -32,3 +32,12 @@ export function formatRupees(amount: number | string): string {
     Number(amount),
   );
 }
+
+/** 1440 -> "1 day", 90 -> "90 minutes", 120 -> "2 hours". */
+export function formatMinutes(minutes: number | null | undefined): string {
+  if (!minutes) return "—";
+  const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+  if (minutes % 1440 === 0) return plural(minutes / 1440, "day");
+  if (minutes % 60 === 0) return plural(minutes / 60, "hour");
+  return plural(minutes, "minute");
+}
