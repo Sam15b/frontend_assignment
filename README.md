@@ -37,7 +37,7 @@ Next.js app for the StarClinch notification assignment. It has two parts:
 
 - **Notification Settings** (`/admin/notifications`): the matrix. Summary strip, sticky header, stacked cards on mobile.
   - Empty cell → **Create template**.
-  - Filled cell → preview text, **on/off switch** (optimistic), WhatsApp approval badge, last-test dot,
+  - Filled cell → preview text, **on/off switch** (optimistic), WhatsApp approval badge (template mode only), last-test dot,
     **Edit**, **Test**, **View logs**.
   - Rows: **Add trigger** (event or inactivity "fire after N minutes/hours/days"), Edit, **Fire now** (me or a user
     id), Activate/Deactivate, Delete (custom triggers only).
@@ -45,7 +45,12 @@ Next.js app for the StarClinch notification assignment. It has two parts:
   that inserts `{{variable}}` at the caret, unknown-variable warnings, per-template sample values, and a live preview
   skin per channel (inbox card with sandboxed HTML, WhatsApp bubble, browser notification). There is also a server
   preview.
-- **WhatsApp lifecycle** without opening Meta:
+- **WhatsApp send mode** comes from the backend (`whatsapp_mode` in the matrix response):
+  - `text` (default): WhatsApp is edited, saved and tested exactly like Email. The message is sent as a normal
+    WhatsApp text with the variables filled in, with no Meta template or approval. The recipient must have messaged
+    the business number in the last 24 hours.
+  - `template`: the Meta lifecycle below.
+- **WhatsApp lifecycle** (template mode) without opening Meta:
   - DRAFT → **Submit for approval** → PENDING (auto-sync every 15 s) → APPROVED / REJECTED (with the reason).
   - Meta's rules are pre-checked in the form.
   - Editing an approved text asks first and creates a new version.
@@ -121,7 +126,9 @@ Run locally, then again on production.
 1. Register user B with a phone number, then click **Enable browser notifications**. Every row of the dashboard
    readiness card should be ✅.
 2. As admin, on the **Login** row:
-   - Create the WhatsApp template → Submit → Sync until APPROVED.
+   - From your phone, send "hi" to the Meta test business number (opens WhatsApp's 24-hour window).
+   - Create the WhatsApp message, for example `Hi {{first_name}}, welcome back to {{site_name}}!` → **Save & test**.
+     (Template mode only: Submit → Sync until APPROVED.)
    - Create the Email and Web Push templates.
    - Test each one, then turn all three on.
 3. Do the same on the **Logout** row with different text.

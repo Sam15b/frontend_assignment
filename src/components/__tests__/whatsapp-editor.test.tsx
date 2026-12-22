@@ -8,6 +8,7 @@ import { TemplateEditorSheet } from "@/components/admin/editor/TemplateEditorShe
 import { whatsappWarnings } from "@/lib/editor";
 import { makeTemplate, makeTrigger } from "@/test/fixtures";
 import { mockApi, polyfillDialog, queryWrapper } from "@/test/dom";
+import type { WhatsAppMode } from "@/lib/types";
 
 beforeAll(polyfillDialog);
 afterEach(() => vi.unstubAllGlobals());
@@ -22,10 +23,10 @@ const draft = makeTemplate({
   is_ready: false,
 });
 
-function renderSheet(template = draft, onTest = vi.fn()) {
+function renderSheet(template = draft, onTest = vi.fn(), whatsappMode: WhatsAppMode = "template") {
   render(
     <TemplateEditorSheet trigger={makeTrigger()} channel="whatsapp" template={template} onClose={vi.fn()} onTest={onTest} />,
-    { wrapper: queryWrapper() },
+    { wrapper: queryWrapper({ whatsappMode }) },
   );
   return onTest;
 }
@@ -38,7 +39,7 @@ describe("whatsappWarnings", () => {
   });
 });
 
-describe("TemplateEditorSheet · WhatsApp", () => {
+describe("TemplateEditorSheet · WhatsApp (template mode)", () => {
   it("shows the Meta name and variable mapping", () => {
     renderSheet();
     expect(screen.getByText("login_whatsapp_v1")).toBeInTheDocument();
@@ -91,5 +92,58 @@ describe("TemplateEditorSheet · WhatsApp", () => {
     expect(await screen.findByText("Draft")).toBeInTheDocument();
     expect(onTest).not.toHaveBeenCalled();
     confirm.mockRestore();
+  });
+});
+
+describe("TemplateEditorSheet · WhatsApp (text mode, CR-01)", () => {
+  function renderText(template: typeof draft | null = draft) {
+    const onClose = vi.fn();
+    const onTest = vi.fn();
+    render(
+      <TemplateEditorSheet trigger={makeTrigger()} channel="whatsapp" template={template} onClose={onClose} onTest={onTest} />,
+      { wrapper: queryWrapper() },
+    );
+    return { onClose, onTest };
+  }
+
+  it("has no Meta approval UI", () => {
+    renderText();
+    expect(screen.getByText("Sent as a normal WhatsApp text message")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Submit for approval/ })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Category")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Language")).not.toBeInTheDocument();
+    expect(screen.queryByText("login_whatsapp_v1")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Test send" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save & test" })).toBeEnabled();
+  });
+
+  it("allows a variable at the start or end (no Meta rules)", async () => {
+    renderText();
+    const body = screen.getByLabelText("Message");
+    await userEvent.clear(body);
+    await userEvent.type(body, "Welcome back {{{{first_name}}");
+    expect(screen.queryByText("Meta will reject this")).not.toBeInTheDocument();
+  });
+
+  it("saves an edit without the re-approval prompt and closes", async () => {
+    const approved = { ...draft, wa_status: "APPROVED" as const, is_ready: true };
+    const api = mockApi([["PATCH", "/admin/templates/20/", 200, { ...approved, body: "Hi {{first_name}}! Thanks" }]]);
+    const confirm = vi.spyOn(window, "confirm");
+    const { onClose } = renderText(approved);
+    await userEvent.type(screen.getByLabelText("Message"), " Thanks");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(confirm).not.toHaveBeenCalled();
+    expect(api.bodyOf("PATCH", "/admin/templates/20/").body).toMatch(/Thanks$/);
+    confirm.mockRestore();
+  });
+
+  it("Save & test saves, then opens the test", async () => {
+    const saved = { ...draft, is_ready: true };
+    mockApi([["PATCH", "/admin/templates/20/", 200, saved]]);
+    const { onTest } = renderText();
+    await userEvent.type(screen.getByLabelText("Message"), "!");
+    await userEvent.click(screen.getByRole("button", { name: "Save & test" }));
+    await waitFor(() => expect(onTest).toHaveBeenCalledWith(saved));
   });
 });

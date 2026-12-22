@@ -8,7 +8,32 @@ import { LIMITS, WA_LANGUAGES, whatsappWarnings, type EditorValues } from "@/lib
 import { whatsappMapping } from "@/lib/variables";
 import { TemplateTextField } from "./TemplateTextField";
 
-export function WhatsAppForm({ control, body, waName }: { control: Control<EditorValues>; body: string; waName: string | null }) {
+interface WhatsAppFormProps {
+  control: Control<EditorValues>;
+  body: string;
+  waName: string | null;
+  /** Template mode (Meta approval). False = plain text message with variables filled in (CR-01). */
+  approval: boolean;
+}
+
+export function WhatsAppForm({ approval, ...props }: WhatsAppFormProps) {
+  return approval ? <WhatsAppTemplateForm {...props} /> : <WhatsAppTextForm control={props.control} />;
+}
+
+/** Plain-text mode: just the message, like Email. */
+function WhatsAppTextForm({ control }: { control: Control<EditorValues> }) {
+  return (
+    <div className="space-y-4">
+      <Alert tone="info" title="Sent as a normal WhatsApp text message">
+        Your variables are filled in before sending. The recipient must have messaged the business number in the last
+        24 hours.
+      </Alert>
+      <TemplateTextField control={control} name="body" label="Message" rows={6} max={LIMITS.whatsappBody} />
+    </div>
+  );
+}
+
+function WhatsAppTemplateForm({ control, body, waName }: Omit<WhatsAppFormProps, "approval">) {
   const category = useController({ control, name: "wa_category" });
   const language = useController({ control, name: "wa_language" });
   const warnings = whatsappWarnings(body);

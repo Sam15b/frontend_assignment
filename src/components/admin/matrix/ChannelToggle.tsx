@@ -4,12 +4,13 @@ import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { errorMessage } from "@/lib/api";
 import { CHANNEL_META } from "@/lib/channels";
-import { useToggleTemplate } from "@/lib/queries";
+import { useToggleTemplate, useWhatsAppMode } from "@/lib/queries";
 import type { Template, Trigger } from "@/lib/types";
 
 /** One click turns a cell on/off. Optimistic; snaps back with a toast if the request fails. */
 export function ChannelToggle({ trigger, template }: { trigger: Trigger; template: Template }) {
   const toggle = useToggleTemplate();
+  const mode = useWhatsAppMode();
   const channel = CHANNEL_META[template.channel].label;
 
   function onChange(next: boolean) {
@@ -21,7 +22,7 @@ export function ChannelToggle({ trigger, template }: { trigger: Trigger; templat
             toast.success(`${channel} for ${trigger.name} is now OFF — it won't be sent when ${trigger.name} fires.`);
           } else if (!saved.is_ready) {
             toast.warning(
-              template.channel === "whatsapp"
+              template.channel === "whatsapp" && mode === "template"
                 ? `${channel} for ${trigger.name} is ON, but it won't send until Meta approves it.`
                 : `${channel} for ${trigger.name} is ON, but it won't send until the template is complete.`,
             );

@@ -1,6 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
+import { keys } from "@/lib/queries";
+import type { WhatsAppMode } from "@/lib/types";
+import { makeMatrix } from "./fixtures";
 
 /** jsdom has no <dialog> methods. */
 export function polyfillDialog() {
@@ -12,8 +15,13 @@ export function polyfillDialog() {
   };
 }
 
-export function queryWrapper() {
+/**
+ * QueryClient wrapper. The matrix cache is seeded so useWhatsAppMode() knows the mode
+ * synchronously: "text" (CR-01 default) unless a test asks for "template".
+ */
+export function queryWrapper({ whatsappMode = "text" }: { whatsappMode?: WhatsAppMode } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(keys.matrix, makeMatrix(whatsappMode));
   return function Wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   };

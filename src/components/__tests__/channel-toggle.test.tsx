@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn(), loading: vi.fn(), dismiss: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
@@ -39,7 +39,12 @@ function setup(fetchImpl: (url: string, init?: RequestInit) => Promise<Response>
         <Screen />
       </QueryClientProvider>,
     );
-  client.getQueryCache().subscribe(rerender);
+  // Re-render on data changes only (not observer add/remove), and stop when the test ends
+  // so nothing renders into the unmounted root.
+  const unsubscribe = client.getQueryCache().subscribe((event) => {
+    if (event.type === "updated") rerender();
+  });
+  onTestFinished(unsubscribe);
   return client;
 }
 

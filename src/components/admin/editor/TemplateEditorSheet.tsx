@@ -18,7 +18,7 @@ import {
   type EditorValues,
 } from "@/lib/editor";
 import { applyServerErrors } from "@/lib/forms";
-import { useCreateTemplate, useUpdateTemplate, useVariables } from "@/lib/queries";
+import { useCreateTemplate, useUpdateTemplate, useVariables, useWhatsAppMode } from "@/lib/queries";
 import type { Channel, Template, Trigger } from "@/lib/types";
 import { extractVariables } from "@/lib/variables";
 import { EmailForm } from "./EmailForm";
@@ -66,6 +66,9 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
     ? [...catalogue.data.common, ...(catalogue.data.by_trigger[trigger.key] ?? [])]
     : null;
   const samples = sampleMap(available);
+  // CR-01: in text mode WhatsApp works like Email (no Meta template, submit or approval).
+  const whatsappMode = useWhatsAppMode();
+  const approval = channel === "whatsapp" && whatsappMode === "template";
 
   function close() {
     if (formState.isDirty && !window.confirm("You have unsaved changes. Close without saving?")) return;
@@ -73,9 +76,9 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
   }
 
   async function persist(data: EditorValues, andTest: boolean) {
-    if (needsReapproval(saved, data) && !window.confirm(REAPPROVAL_CONFIRM)) return;
+    if (approval && needsReapproval(saved, data) && !window.confirm(REAPPROVAL_CONFIRM)) return;
     const used = usedVariables(channel, data);
-    if (channel === "whatsapp") {
+    if (approval) {
       // Meta needs an example for every variable: fall back to the default samples.
       const filled = Object.fromEntries(used.map((k) => [k, data.sample_values[k]?.trim() || samples[k] || k]));
       data = { ...data, sample_values: filled };
@@ -88,8 +91,8 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
       setSaved(result);
       form.reset(initialValues(trigger.key, channel, result));
       toast.success(saved ? `${label} template saved.` : `${label} template created (off until you turn it on).`);
-      // WhatsApp stays open after Save: the next step is Submit for approval.
-      if (channel === "whatsapp" && !andTest) return;
+      // Template mode: WhatsApp stays open after Save, the next step is Submit for approval.
+      if (approval && !andTest) return;
       onClose();
       if (andTest) onTest(result);
     } catch (error) {
@@ -99,8 +102,8 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
 
   const busy = formState.isSubmitting;
   const isWhatsApp = channel === "whatsapp";
-  const testBlocked = isWhatsApp && (saved?.wa_status !== "APPROVED" || formState.isDirty);
-  const testHint = !isWhatsApp
+  const testBlocked = approval && (saved?.wa_status !== "APPROVED" || formState.isDirty);
+  const testHint = !approval
     ? undefined
     : saved?.wa_status !== "APPROVED"
       ? "WhatsApp templates can be tested once Meta approves them."
@@ -120,7 +123,7 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
           <Button variant="ghost" onClick={close}>
             Cancel
           </Button>
-          {isWhatsApp ? (
+          {approval ? (
             <Button
               variant="outline"
               onClick={() => saved && onTest(saved)}
@@ -145,7 +148,7 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
       <VariablesContext value={{ triggerName: trigger.name, available }}>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
         <form id="template-form" noValidate onSubmit={form.handleSubmit((d) => persist(d, false))} className="space-y-4">
-          {isWhatsApp && (
+          {approval && (
             <WhatsAppLifecycle
               template={saved}
               dirty={formState.isDirty}
@@ -158,8 +161,10 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
           )}
           {channel === "email" && <EmailForm control={control} hasHtml={Boolean(template?.body_html)} />}
           {channel === "webpush" && <WebPushForm control={control} />}
-          {isWhatsApp && <WhatsAppForm control={control} body={values.body} waName={saved?.wa_name ?? null} />}
-          <SampleValues control={control} used={variables} whatsapp={isWhatsApp} />
+          {isWhatsApp && (
+            <WhatsAppForm control={control} body={values.body} waName={saved?.wa_name ?? null} approval={approval} />
+          )}
+          <SampleValues control={control} used={variables} whatsapp={approval} />
         </form>
         <PreviewPane channel={channel} values={values} samples={samples} saved={saved} dirty={formState.isDirty} />
       </div>

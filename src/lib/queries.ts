@@ -17,6 +17,7 @@ import type {
   Trigger,
   TriggerInput,
   Variables,
+  WhatsAppMode,
 } from "./types";
 
 export const keys = {
@@ -38,17 +39,31 @@ function qs(params: object): string {
 
 // ----------------------------------------------------------------------------- queries
 
+const fetchMatrix = () => api<Matrix>("/admin/notification-matrix/");
+const selectWhatsAppMode = (matrix: Matrix) => matrix.whatsapp_mode;
+
 export function useMatrix() {
   return useQuery({
     queryKey: keys.matrix,
-    queryFn: () => api<Matrix>("/admin/notification-matrix/"),
-    // While a WhatsApp template waits for Meta, poll so APPROVED shows up by itself.
+    queryFn: fetchMatrix,
+    // While a WhatsApp template waits for Meta, poll so APPROVED shows up by itself (template mode only).
     refetchInterval: (query) => {
-      const rows = query.state.data?.rows ?? [];
-      const pending = rows.some((r) => r.cells.whatsapp?.wa_status === "PENDING");
+      const data = query.state.data;
+      if (!data || data.whatsapp_mode !== "template") return false;
+      const pending = data.rows.some((r) => r.cells.whatsapp?.wa_status === "PENDING");
       return pending ? 30_000 : false;
     },
   });
+}
+
+/**
+ * How the backend sends WhatsApp (from the matrix response). Reuses the cached matrix
+ * without refetching it; defaults to "text", the backend default.
+ */
+export function useWhatsAppMode(): WhatsAppMode {
+  // Stable queryFn/select: inline functions would count as new options on every render.
+  const { data } = useQuery({ queryKey: keys.matrix, queryFn: fetchMatrix, staleTime: Infinity, select: selectWhatsAppMode });
+  return data ?? "text";
 }
 
 export function useVariables() {
