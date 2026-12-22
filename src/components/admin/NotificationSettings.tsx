@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ui/confirm";
 import { errorMessage } from "@/lib/api";
 import { useDeleteTrigger, useUpdateTrigger } from "@/lib/queries";
 import type { Channel, Template, Trigger } from "@/lib/types";
+import { TemplateEditorSheet } from "./editor/TemplateEditorSheet";
 import { NotificationMatrix, type MatrixActions } from "./matrix/NotificationMatrix";
 import { FireTriggerDialog } from "./triggers/FireTriggerDialog";
 import { TriggerDialog } from "./triggers/TriggerDialog";
@@ -17,7 +18,7 @@ type TriggerDialogState = { trigger: Trigger | null };
 
 /** The Notification Settings screen: owns which dialog/sheet is open. */
 export function NotificationSettings() {
-  const [, setEditor] = useState<EditorState | null>(null);
+  const [editor, setEditor] = useState<EditorState | null>(null);
   const [, setTesting] = useState<{ trigger: Trigger; template: Template } | null>(null);
   const [triggerDialog, setTriggerDialog] = useState<TriggerDialogState | null>(null);
   const [firing, setFiring] = useState<Trigger | null>(null);
@@ -76,6 +77,16 @@ export function NotificationSettings() {
 
       <NotificationMatrix actions={actions} />
 
+      {editor && (
+        <TemplateEditorSheet
+          key={`${editor.trigger.id}-${editor.channel}`}
+          trigger={editor.trigger}
+          channel={editor.channel}
+          template={editor.template}
+          onClose={() => setEditor(null)}
+          onTest={(template) => setTesting({ trigger: editor.trigger, template })}
+        />
+      )}
       {triggerDialog && (
         <TriggerDialog
           key={triggerDialog.trigger?.id ?? "new"}
