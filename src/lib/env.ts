@@ -3,7 +3,11 @@ import { z } from "zod";
 // NEXT_PUBLIC_* values are inlined at build time, so each one must be referenced
 // statically (process.env.NAME), never through a dynamic lookup.
 const schema = z.object({
-  NEXT_PUBLIC_API_URL: z.url({ message: "NEXT_PUBLIC_API_URL must be a full URL, e.g. http://localhost:8000/api" }),
+  // No localhost URL in this message: it ships in the client bundle, and CI fails a
+  // production build that contains "http://localhost" (see the deploy job).
+  NEXT_PUBLIC_API_URL: z.url({
+    message: "NEXT_PUBLIC_API_URL must be a full URL to the Django API, ending in /api (e.g. https://<backend>.onrender.com/api)",
+  }),
   NEXT_PUBLIC_ONESIGNAL_APP_ID: z.string().default(""),
   NEXT_PUBLIC_SITE_NAME: z.string().default("StarClinch Demo"),
 });
