@@ -121,7 +121,9 @@ jobs:
       - name: Check the build doesn't call localhost
         if: steps.secrets.outputs.ready == 'true' && github.event_name == 'push'
         run: |
-          if grep -rqs "localhost:8000" .vercel/output/static; then
+          # Matches an inlined string value like "http://localhost:8000/api" (with the quote),
+          # i.e. NEXT_PUBLIC_API_URL itself, not unrelated text mentioning localhost.
+          if grep -rqsE "[\"'\`]https?://(localhost|127\.0\.0\.1)" .vercel/output/static; then
             echo "::error::The production build calls http://localhost:8000. Set NEXT_PUBLIC_API_URL (https://<backend>.onrender.com/api) for Production in the Vercel project."
             exit 1
           fi
