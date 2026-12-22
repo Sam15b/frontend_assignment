@@ -2,8 +2,9 @@
  * OneSignal Web SDK wrapper + a tiny store so React can read the push state with
  * useSyncExternalStore (no setState in effects, no hydration mismatch).
  *
- * The browser subscription is linked to our user with OneSignal.login(user.id), so
- * the backend targets users by external_id. We never call OneSignal.logout() on
+ * The browser subscription is linked to our user with OneSignal.login(external id),
+ * where the id comes from the backend ("user_<id>"; OneSignal blocks bare ids such
+ * as "1"), so the backend targets users by external_id. We never call OneSignal.logout() on
  * site logout: the goodbye push and later "We miss you" pushes must still arrive.
  */
 import OneSignal from "react-onesignal";
@@ -89,10 +90,10 @@ export function initOneSignal(): Promise<void> {
   return initPromise;
 }
 
-export async function linkUser(userId: number): Promise<void> {
+export async function linkUser(externalId: string): Promise<void> {
   await initOneSignal();
-  if (state.status !== "ready") return;
-  if (OneSignal.User.externalId !== String(userId)) await OneSignal.login(String(userId));
+  if (state.status !== "ready" || !externalId) return;
+  if (OneSignal.User.externalId !== externalId) await OneSignal.login(externalId);
   readSdkState();
 }
 

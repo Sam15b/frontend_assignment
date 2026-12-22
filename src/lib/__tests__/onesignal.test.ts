@@ -36,8 +36,8 @@ describe("onesignal", () => {
     expect(sdk.init).toHaveBeenCalledTimes(1);
     expect(sdk.init.mock.calls[0]).toEqual([expect.objectContaining({ appId: "app-1", serviceWorkerPath: "OneSignalSDKWorker.js" })]);
 
-    await mod.linkUser(42);
-    expect(sdk.login).toHaveBeenCalledWith("42");
+    await mod.linkUser("user_42");
+    expect(sdk.login).toHaveBeenCalledWith("user_42");
 
     expect(mod.isSubscribed(mod.pushStore.getSnapshot())).toBe(false);
     await mod.subscribe();

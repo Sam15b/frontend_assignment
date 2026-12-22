@@ -18,6 +18,7 @@ const user = {
   is_staff: false,
   last_seen_at: null,
   push_subscription_id: "",
+  push_external_id: "user_1",
 };
 
 const probe: { ctx: AuthContextValue | null } = { ctx: null };
