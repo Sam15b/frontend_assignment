@@ -2,6 +2,8 @@
 
 import { KeyRound, LogOut, ShoppingBag, Timer } from "lucide-react";
 import Link from "next/link";
+import { usePushState } from "@/components/site/OneSignalProvider";
+import { PushSubscribeCard, pushSummary } from "@/components/site/PushSubscribeCard";
 import { ReadinessCard } from "@/components/site/ReadinessCard";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth";
@@ -16,6 +18,7 @@ const ACTIONS = [
 
 export function Dashboard() {
   const { user } = useAuth();
+  const push = pushSummary(usePushState());
   if (!user) return null;
 
   return (
@@ -25,13 +28,10 @@ export function Dashboard() {
         <p className="mt-1 text-sm text-muted">Last active: {formatDateTime(user.last_seen_at)}</p>
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
-        <ReadinessCard
-          user={user}
-          push={{
-            ready: Boolean(user.push_subscription_id),
-            detail: user.push_subscription_id ? "Browser subscribed" : "Not subscribed yet",
-          }}
-        />
+        <div className="space-y-3">
+          <ReadinessCard user={user} push={{ ready: push.ready, detail: push.text }} />
+          <PushSubscribeCard />
+        </div>
         <Card className="p-5">
           <h2 className="font-semibold">Things that send notifications</h2>
           <p className="mt-0.5 text-sm text-muted">Each of these is a trigger the admin can configure.</p>

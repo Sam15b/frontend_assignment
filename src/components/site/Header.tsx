@@ -7,6 +7,7 @@ import { cn } from "@/components/ui/cn";
 import { useAuth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { LogoutButton } from "./LogoutButton";
+import { PushBell } from "./PushSubscribeCard";
 
 const SITE_LINKS = [
   { href: "/dashboard", label: "Dashboard" },
@@ -41,6 +42,7 @@ export function Header({ extra }: { extra?: ReactNode }) {
           ))}
         </nav>
         {extra}
+        <PushBell />
         {user && <span className="hidden text-sm text-muted md:inline">{user.email}</span>}
         <LogoutButton compact />
       </div>
