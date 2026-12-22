@@ -13,6 +13,8 @@ export interface User {
   is_staff: boolean;
   last_seen_at: string | null;
   push_subscription_id: string;
+  /** OneSignal external_id ("user_<id>"), passed to OneSignal.login(). */
+  push_external_id: string;
 }
 
 export interface Trigger {

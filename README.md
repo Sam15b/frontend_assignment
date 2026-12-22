@@ -96,7 +96,7 @@ Only public values. They are inlined at build time, so redeploy after changing t
   it, and toggles update it optimistically. It polls every 30 s while a WhatsApp template is PENDING.
 - **Web Push:**
   - The OneSignal Web SDK runs with its service worker at `/OneSignalSDKWorker.js`.
-  - After login the browser is linked with `OneSignal.login(user.id)`, so the backend targets users by
+  - After login the browser is linked with `OneSignal.login("user_<id>")` (from `/auth/me/`; OneSignal blocks bare ids like `"1"`), so the backend targets users by
     `external_id`. The subscription id is also posted to `/api/push/subscription/` for test sends.
   - The site never calls `OneSignal.logout()`, so goodbye and "we miss you" pushes still arrive after logout.
 - **Cold starts:** if the API takes more than 5 s (Render free tier waking up), a "Waking up the server…" toast appears.

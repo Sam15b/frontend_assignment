@@ -21,10 +21,10 @@ export function OneSignalProvider() {
     initOneSignal();
   }, []);
 
-  const userId = user?.id;
+  const externalId = user?.push_external_id;
   useEffect(() => {
-    if (userId) linkUser(userId).catch(() => undefined);
-  }, [userId]);
+    if (externalId) linkUser(externalId).catch(() => undefined);
+  }, [externalId]);
 
   const storedId = user?.push_subscription_id;
   useEffect(() => {
