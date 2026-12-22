@@ -22,7 +22,7 @@ env:
 
 jobs:
   check:
-    name: Lint, typecheck & build
+    name: Lint, typecheck, test & build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -47,6 +47,9 @@ jobs:
 
       - name: Typecheck
         run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
 
       - name: Build
         run: npm run build
@@ -110,11 +113,12 @@ jobs:
             echo "::warning::FRONTEND_URL variable not set - skipping smoke test."
             exit 0
           fi
+          check() { curl -s -o /dev/null -w "%{http_code}" "$FRONTEND_URL$1"; }
           for i in $(seq 1 10); do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "$FRONTEND_URL")
-            worker=$(curl -s -o /dev/null -w "%{http_code}" "$FRONTEND_URL/OneSignalSDKWorker.js")
-            echo "[$i] page=$code worker=$worker"
-            if [ "$code" = "200" ] && [ "$worker" = "200" ]; then exit 0; fi
+            home=$(check /); login=$(check /login)
+            worker=$(check /OneSignalSDKWorker.js); icon=$(check /icon-192.png)
+            echo "[$i] home=$home login=$login worker=$worker icon=$icon"
+            if [ "$home$login$worker$icon" = "200200200200" ]; then exit 0; fi
             sleep 6
           done
           echo "::error::Production domain did not respond with 200."
