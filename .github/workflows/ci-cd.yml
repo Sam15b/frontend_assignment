@@ -113,6 +113,12 @@ jobs:
             echo "::warning::FRONTEND_URL variable not set - skipping smoke test."
             exit 0
           fi
+          # "https://x.vercel.app/" + "/login" would be "//login", which Vercel 308-redirects.
+          FRONTEND_URL=$(printf '%s' "$FRONTEND_URL" | tr -d '[:space:]' | sed 's:/*$::')
+          case "$FRONTEND_URL" in
+            https://*) ;;
+            *) echo "::error::FRONTEND_URL must start with https:// (got '$FRONTEND_URL')."; exit 1 ;;
+          esac
           check() { curl -s -o /dev/null -w "%{http_code}" "$FRONTEND_URL$1"; }
           for i in $(seq 1 10); do
             home=$(check /); login=$(check /login)
