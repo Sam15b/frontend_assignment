@@ -15,6 +15,7 @@ export function WebPushForm({ control }: { control: Control<EditorValues> }) {
         control={control}
         name="url"
         label="Click URL (optional)"
+        variables={false}
         placeholder="/dashboard"
         hint="Opened when the notification is clicked. A path like /shop or a full https:// URL. Default: the site."
       />

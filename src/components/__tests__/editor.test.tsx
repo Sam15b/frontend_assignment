@@ -65,7 +65,7 @@ describe("TemplateEditorSheet · email", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Subject is required.")).toBeInTheDocument();
-    expect(api.fetchMock).not.toHaveBeenCalled();
+    expect(api.bodyOf("POST", "/admin/templates/")).toBeUndefined();
   });
 });
 

@@ -42,8 +42,9 @@ describe("TemplateEditorSheet · WhatsApp", () => {
   it("shows the Meta name and variable mapping", () => {
     renderSheet();
     expect(screen.getByText("login_whatsapp_v1")).toBeInTheDocument();
-    expect(screen.getByText("{{1}}")).toBeInTheDocument();
-    expect(screen.getByText("first_name")).toBeInTheDocument();
+    const mapping = screen.getByRole("table", { name: "Variable mapping sent to Meta" });
+    expect(mapping).toHaveTextContent("{{1}}→first_name");
+    expect(mapping).toHaveTextContent("{{2}}→site_name");
   });
 
   it("submits for approval and shows PENDING", async () => {
@@ -83,10 +84,10 @@ describe("TemplateEditorSheet · WhatsApp", () => {
     await userEvent.type(screen.getByLabelText("Message"), " Thanks");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(confirm).toHaveBeenCalled();
-    expect(api.fetchMock).not.toHaveBeenCalled();
+    expect(api.bodyOf("PATCH", "/admin/templates/20/")).toBeUndefined();
     confirm.mockReturnValue(true);
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(api.fetchMock).toHaveBeenCalled());
+    await waitFor(() => expect(api.bodyOf("PATCH", "/admin/templates/20/")).toBeTruthy());
     expect(await screen.findByText("Draft")).toBeInTheDocument();
     expect(onTest).not.toHaveBeenCalled();
     confirm.mockRestore();

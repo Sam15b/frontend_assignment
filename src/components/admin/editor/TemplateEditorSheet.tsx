@@ -18,10 +18,13 @@ import {
   type EditorValues,
 } from "@/lib/editor";
 import { applyServerErrors } from "@/lib/forms";
-import { useCreateTemplate, useUpdateTemplate } from "@/lib/queries";
+import { useCreateTemplate, useUpdateTemplate, useVariables } from "@/lib/queries";
 import type { Channel, Template, Trigger } from "@/lib/types";
-import { extractVariables, fillVariables } from "@/lib/variables";
+import { extractVariables } from "@/lib/variables";
 import { EmailForm } from "./EmailForm";
+import { PreviewPane } from "./PreviewPane";
+import { SampleValues } from "./SampleValues";
+import { sampleMap, VariablesContext } from "./variables-context";
 import { WebPushForm } from "./WebPushForm";
 import { WhatsAppForm } from "./WhatsAppForm";
 import { WhatsAppLifecycle } from "./WhatsAppLifecycle";
@@ -58,6 +61,11 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
   const values = useWatch({ control }) as EditorValues;
   const variables = usedVariables(channel, values);
   const { label } = CHANNEL_META[channel];
+  const catalogue = useVariables();
+  const available = catalogue.data
+    ? [...catalogue.data.common, ...(catalogue.data.by_trigger[trigger.key] ?? [])]
+    : null;
+  const samples = sampleMap(available);
 
   function close() {
     if (formState.isDirty && !window.confirm("You have unsaved changes. Close without saving?")) return;
@@ -66,7 +74,13 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
 
   async function persist(data: EditorValues, andTest: boolean) {
     if (needsReapproval(saved, data) && !window.confirm(REAPPROVAL_CONFIRM)) return;
-    const payload = toPayload(channel, data, usedVariables(channel, data));
+    const used = usedVariables(channel, data);
+    if (channel === "whatsapp") {
+      // Meta needs an example for every variable: fall back to the default samples.
+      const filled = Object.fromEntries(used.map((k) => [k, data.sample_values[k]?.trim() || samples[k] || k]));
+      data = { ...data, sample_values: filled };
+    }
+    const payload = toPayload(channel, data, used);
     try {
       const result = saved
         ? await update.mutateAsync({ id: saved.id, ...payload })
@@ -128,6 +142,7 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
         </>
       }
     >
+      <VariablesContext value={{ triggerName: trigger.name, available }}>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
         <form id="template-form" noValidate onSubmit={form.handleSubmit((d) => persist(d, false))} className="space-y-4">
           {isWhatsApp && (
@@ -144,16 +159,11 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
           {channel === "email" && <EmailForm control={control} hasHtml={Boolean(template?.body_html)} />}
           {channel === "webpush" && <WebPushForm control={control} />}
           {isWhatsApp && <WhatsAppForm control={control} body={values.body} waName={saved?.wa_name ?? null} />}
+          <SampleValues control={control} used={variables} whatsapp={isWhatsApp} />
         </form>
-        <aside aria-label="Preview" className="space-y-2">
-          <h3 className="text-sm font-medium">Preview</h3>
-          <div className="rounded-xl border border-border bg-slate-50 p-4 text-sm whitespace-pre-wrap dark:bg-slate-900">
-            {values.subject && <p className="mb-2 font-semibold">{fillVariables(values.subject, values.sample_values)}</p>}
-            {fillVariables(values.body, values.sample_values)}
-          </div>
-          {variables.length > 0 && <p className="text-xs text-muted">Variables: {variables.join(", ")}</p>}
-        </aside>
+        <PreviewPane channel={channel} values={values} samples={samples} saved={saved} dirty={formState.isDirty} />
       </div>
+      </VariablesContext>
     </Dialog>
   );
 }
