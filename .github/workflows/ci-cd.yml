@@ -97,13 +97,13 @@ jobs:
       - name: Build
         if: steps.secrets.outputs.ready == 'true'
         env:
-          # Optional overrides from this GitHub environment's *variables*. Needed when the
-          # Vercel project stores NEXT_PUBLIC_* as "Sensitive": vercel pull never returns
-          # those values, so a CI build would get them empty. They are public anyway
-          # (inlined into the browser bundle), so plain variables are the right place.
-          GH_NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
-          GH_NEXT_PUBLIC_ONESIGNAL_APP_ID: ${{ vars.NEXT_PUBLIC_ONESIGNAL_APP_ID }}
-          GH_NEXT_PUBLIC_SITE_NAME: ${{ vars.NEXT_PUBLIC_SITE_NAME }}
+          # Optional overrides from this GitHub environment: a secret or a variable of the
+          # same name (secret wins). Needed when the Vercel project stores NEXT_PUBLIC_* as
+          # "Sensitive": vercel pull never returns those values, so a CI build would get
+          # them empty. Note NEXT_PUBLIC_* values end up in the browser bundle either way.
+          GH_NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL || vars.NEXT_PUBLIC_API_URL }}
+          GH_NEXT_PUBLIC_ONESIGNAL_APP_ID: ${{ secrets.NEXT_PUBLIC_ONESIGNAL_APP_ID || vars.NEXT_PUBLIC_ONESIGNAL_APP_ID }}
+          GH_NEXT_PUBLIC_SITE_NAME: ${{ secrets.NEXT_PUBLIC_SITE_NAME || vars.NEXT_PUBLIC_SITE_NAME }}
           TARGET: ${{ github.event_name == 'push' && 'production' || 'preview' }}
         run: |
           for name in NEXT_PUBLIC_API_URL NEXT_PUBLIC_ONESIGNAL_APP_ID NEXT_PUBLIC_SITE_NAME; do
@@ -113,7 +113,7 @@ jobs:
           pulled=".vercel/.env.$TARGET.local"
           from_vercel=$(grep -E '^NEXT_PUBLIC_API_URL=' "$pulled" 2>/dev/null | cut -d= -f2- | tr -d '"')
           if [ -z "$NEXT_PUBLIC_API_URL" ] && [ -z "$from_vercel" ]; then
-            echo "::error::NEXT_PUBLIC_API_URL is empty for $TARGET. In Vercel, add it as a normal (not Sensitive) env var for $TARGET, or set it as a variable in the GitHub '$TARGET' environment."
+            echo "::error::NEXT_PUBLIC_API_URL is empty for $TARGET. In Vercel, add it as a normal (not Sensitive) env var for $TARGET, or add it as a secret or variable in the GitHub '$TARGET' environment."
             exit 1
           fi
           vercel build ${{ github.event_name == 'push' && '--prod' || '' }} --token="$VERCEL_TOKEN"
