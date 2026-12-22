@@ -10,6 +10,7 @@ import { useDeleteTrigger, useUpdateTrigger } from "@/lib/queries";
 import type { Channel, Template, Trigger } from "@/lib/types";
 import { TemplateEditorSheet } from "./editor/TemplateEditorSheet";
 import { NotificationMatrix, type MatrixActions } from "./matrix/NotificationMatrix";
+import { TestSendDialog } from "./test-send/TestSendDialog";
 import { FireTriggerDialog } from "./triggers/FireTriggerDialog";
 import { TriggerDialog } from "./triggers/TriggerDialog";
 
@@ -19,7 +20,7 @@ type TriggerDialogState = { trigger: Trigger | null };
 /** The Notification Settings screen: owns which dialog/sheet is open. */
 export function NotificationSettings() {
   const [editor, setEditor] = useState<EditorState | null>(null);
-  const [, setTesting] = useState<{ trigger: Trigger; template: Template } | null>(null);
+  const [testing, setTesting] = useState<{ trigger: Trigger; template: Template } | null>(null);
   const [triggerDialog, setTriggerDialog] = useState<TriggerDialogState | null>(null);
   const [firing, setFiring] = useState<Trigger | null>(null);
   const [deleting, setDeleting] = useState<Trigger | null>(null);
@@ -85,6 +86,14 @@ export function NotificationSettings() {
           template={editor.template}
           onClose={() => setEditor(null)}
           onTest={(template) => setTesting({ trigger: editor.trigger, template })}
+        />
+      )}
+      {testing && (
+        <TestSendDialog
+          key={testing.template.id}
+          trigger={testing.trigger}
+          template={testing.template}
+          onClose={() => setTesting(null)}
         />
       )}
       {triggerDialog && (

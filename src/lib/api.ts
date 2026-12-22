@@ -125,7 +125,14 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
 
 /** Message to show for any thrown error. */
 export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
+  if (error instanceof ApiError) {
+    if (error.status === 429) return "Too many requests — wait a minute and try again.";
+    if (error.status >= 500 && /status \d+$/.test(error.message)) {
+      return "The server had a problem. Try again in a moment.";
+    }
+    return error.message;
+  }
+  if (error instanceof TypeError) return "Can't reach the server. Check your connection and try again.";
   if (error instanceof Error) return error.message;
   return "Something went wrong.";
 }

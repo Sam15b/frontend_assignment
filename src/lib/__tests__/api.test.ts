@@ -82,3 +82,13 @@ describe("api", () => {
     setSessionExpiredHandler(null);
   });
 });
+
+describe("errorMessage", () => {
+  it("never shows raw status codes or fetch errors", async () => {
+    const { ApiError, errorMessage } = await import("../api");
+    expect(errorMessage(new ApiError(500, {}))).toBe("The server had a problem. Try again in a moment.");
+    expect(errorMessage(new ApiError(429, { detail: "Request was throttled." }))).toMatch(/Too many requests/);
+    expect(errorMessage(new ApiError(409, { detail: "Submit first." }))).toBe("Submit first.");
+    expect(errorMessage(new TypeError("Failed to fetch"))).toMatch(/Can't reach the server/);
+  });
+});
