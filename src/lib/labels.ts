@@ -32,3 +32,15 @@ export function describeFireResults(results: FireResult["results"]): string {
     })
     .join(" · ");
 }
+
+/** Plain-English explanation of why nothing was sent. */
+export const SKIP_EXPLAINED: Record<SkipReason, string> = {
+  trigger_inactive: "The whole trigger (row) was switched to inactive.",
+  no_template: "There is no template for this channel yet.",
+  template_disabled: "The toggle for this channel was off.",
+  not_approved: "The WhatsApp template isn't approved by Meta yet.",
+  incomplete: "The template is missing required text.",
+  missing_recipient: "The user has no address for this channel (no phone number or no subscribed browser).",
+};
+
+export const SOURCE_LABELS = { event: "event", cron: "cron", manual: "manual", test: "test" } as const;

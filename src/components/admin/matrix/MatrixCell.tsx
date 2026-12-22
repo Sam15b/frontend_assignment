@@ -1,6 +1,7 @@
 "use client";
 
-import { Pencil, Plus, Send } from "lucide-react";
+import { Pencil, Plus, ScrollText, Send } from "lucide-react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -96,6 +97,14 @@ export function MatrixCell({
       <div className="mt-auto flex items-center gap-1">
         <ChannelToggle trigger={trigger} template={template} />
         <span className="flex-1" />
+        <Link
+          href={`/admin/logs?trigger=${trigger.key}&channel=${channel}`}
+          className="rounded-md p-1.5 text-muted hover:bg-slate-100 dark:hover:bg-slate-800"
+          aria-label={`View ${channelLabel} logs for ${trigger.name}`}
+          title="View logs"
+        >
+          <ScrollText className="h-4 w-4" />
+        </Link>
         <Button
           variant="ghost"
           size="icon"
