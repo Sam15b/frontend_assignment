@@ -15,15 +15,19 @@ permissions:
   pull-requests: write
 
 env:
-  # Build-time public config for CI checks (Vercel injects the real values on deploy).
-  NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api' }}
-  NEXT_PUBLIC_SITE_NAME: StarClinch Demo
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
   check:
     name: Lint, typecheck, test & build
     runs-on: ubuntu-latest
+    # Placeholder public config for the CI build only. Scoped to this job on purpose:
+    # at workflow level it would also reach `vercel build` in the deploy job and
+    # override the real NEXT_PUBLIC_* values from the Vercel project (they are inlined
+    # at build time, so production would call localhost).
+    env:
+      NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api' }}
+      NEXT_PUBLIC_SITE_NAME: StarClinch Demo
     steps:
       - uses: actions/checkout@v5
 
@@ -93,6 +97,14 @@ jobs:
       - name: Build
         if: steps.secrets.outputs.ready == 'true'
         run: vercel build ${{ github.event_name == 'push' && '--prod' || '' }} --token="$VERCEL_TOKEN"
+
+      - name: Check the build doesn't call localhost
+        if: steps.secrets.outputs.ready == 'true' && github.event_name == 'push'
+        run: |
+          if grep -rqs "localhost:8000" .vercel/output/static; then
+            echo "::error::The production build calls http://localhost:8000. Set NEXT_PUBLIC_API_URL (https://<backend>.onrender.com/api) for Production in the Vercel project."
+            exit 1
+          fi
 
       - name: Deploy
         id: deploy
