@@ -130,3 +130,38 @@ export const SERVER_FIELDS = [
   "wa_category",
   "wa_language",
 ] as const satisfies readonly (keyof EditorValues)[];
+
+/** Same pre-checks the backend runs before submitting to Meta (backend: submit_errors). */
+export function whatsappWarnings(body: string): string[] {
+  const text = body.trim();
+  if (!text) return [];
+  const warnings: string[] = [];
+  if (/^\s*\{\{/.test(text)) warnings.push("Meta rejects templates that start with a variable — add text before it.");
+  if (/\}\}\s*[.!?]?\s*$/.test(text)) {
+    warnings.push('Meta rejects templates that end with a variable — add text after it (e.g. "See you soon!").');
+  }
+  if (/\n\s*\n\s*\n/.test(text)) warnings.push("Use at most one empty line between paragraphs.");
+  const variables = text.match(/\{\{\s*[a-z_][a-z0-9_]*\s*\}\}/g) ?? [];
+  const words = text.replace(/\{\{\s*[a-z_][a-z0-9_]*\s*\}\}/g, " ").split(/\s+/).filter(Boolean).length;
+  if (variables.length && words < 2 * new Set(variables).size) {
+    warnings.push("Add more text around the variables — Meta rejects templates that are mostly variables.");
+  }
+  return warnings;
+}
+
+export const WA_LANGUAGES = [
+  { value: "en_US", label: "English (US)" },
+  { value: "en_GB", label: "English (UK)" },
+  { value: "en", label: "English" },
+  { value: "hi", label: "Hindi" },
+] as const;
+
+/** Changing these on a submitted template needs a new Meta approval. */
+export function needsReapproval(template: Template | null, values: EditorValues): boolean {
+  if (!template || template.channel !== "whatsapp" || !template.wa_status || template.wa_status === "DRAFT") return false;
+  return (
+    values.body.trim() !== template.body.trim() ||
+    values.wa_category !== template.wa_category ||
+    values.wa_language !== template.wa_language
+  );
+}

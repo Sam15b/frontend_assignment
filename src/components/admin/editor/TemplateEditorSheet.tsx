@@ -8,12 +8,25 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { CHANNEL_META } from "@/lib/channels";
-import { editorSchema, initialValues, SERVER_FIELDS, toPayload, type EditorValues } from "@/lib/editor";
+import {
+  editorSchema,
+  initialValues,
+  needsReapproval,
+  SERVER_FIELDS,
+  toPayload,
+  whatsappWarnings,
+  type EditorValues,
+} from "@/lib/editor";
 import { applyServerErrors } from "@/lib/forms";
 import { useCreateTemplate, useUpdateTemplate } from "@/lib/queries";
 import type { Channel, Template, Trigger } from "@/lib/types";
 import { extractVariables, fillVariables } from "@/lib/variables";
 import { EmailForm } from "./EmailForm";
+import { WhatsAppForm } from "./WhatsAppForm";
+import { WhatsAppLifecycle } from "./WhatsAppLifecycle";
+
+const REAPPROVAL_CONFIRM =
+  "Changing the text needs re-approval by Meta. The old version stops being used until the new one is approved. Save anyway?";
 
 export interface TemplateEditorProps {
   trigger: Trigger;
@@ -51,6 +64,7 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
   }
 
   async function persist(data: EditorValues, andTest: boolean) {
+    if (needsReapproval(saved, data) && !window.confirm(REAPPROVAL_CONFIRM)) return;
     const payload = toPayload(channel, data, usedVariables(channel, data));
     try {
       const result = saved
@@ -59,6 +73,8 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
       setSaved(result);
       form.reset(initialValues(trigger.key, channel, result));
       toast.success(saved ? `${label} template saved.` : `${label} template created (off until you turn it on).`);
+      // WhatsApp stays open after Save: the next step is Submit for approval.
+      if (channel === "whatsapp" && !andTest) return;
       onClose();
       if (andTest) onTest(result);
     } catch (error) {
@@ -67,6 +83,15 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
   }
 
   const busy = formState.isSubmitting;
+  const isWhatsApp = channel === "whatsapp";
+  const testBlocked = isWhatsApp && (saved?.wa_status !== "APPROVED" || formState.isDirty);
+  const testHint = !isWhatsApp
+    ? undefined
+    : saved?.wa_status !== "APPROVED"
+      ? "WhatsApp templates can be tested once Meta approves them."
+      : formState.isDirty
+        ? "Save first — changing the text needs a new approval."
+        : undefined;
 
   return (
     <Dialog
@@ -80,10 +105,22 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
           <Button variant="ghost" onClick={close}>
             Cancel
           </Button>
-          <Button variant="outline" onClick={form.handleSubmit((d) => persist(d, true))} disabled={busy}>
-            <Send className="h-4 w-4" aria-hidden />
-            Save &amp; test
-          </Button>
+          {isWhatsApp ? (
+            <Button
+              variant="outline"
+              onClick={() => saved && onTest(saved)}
+              disabled={testBlocked}
+              title={testHint}
+            >
+              <Send className="h-4 w-4" aria-hidden />
+              Test send
+            </Button>
+          ) : (
+            <Button variant="outline" onClick={form.handleSubmit((d) => persist(d, true))} disabled={busy}>
+              <Send className="h-4 w-4" aria-hidden />
+              Save &amp; test
+            </Button>
+          )}
           <Button type="submit" form="template-form" loading={busy}>
             Save
           </Button>
@@ -92,7 +129,19 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
         <form id="template-form" noValidate onSubmit={form.handleSubmit((d) => persist(d, false))} className="space-y-4">
+          {isWhatsApp && (
+            <WhatsAppLifecycle
+              template={saved}
+              dirty={formState.isDirty}
+              blocked={whatsappWarnings(values.body).length > 0}
+              onChange={(t) => {
+                setSaved(t);
+                form.reset(initialValues(trigger.key, channel, t), { keepValues: true });
+              }}
+            />
+          )}
           {channel === "email" && <EmailForm control={control} hasHtml={Boolean(template?.body_html)} />}
+          {isWhatsApp && <WhatsAppForm control={control} body={values.body} waName={saved?.wa_name ?? null} />}
         </form>
         <aside aria-label="Preview" className="space-y-2">
           <h3 className="text-sm font-medium">Preview</h3>
