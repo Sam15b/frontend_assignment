@@ -76,6 +76,28 @@ export function NotificationSettings() {
         </Button>
       </div>
 
+      <details className="rounded-xl border border-border bg-card p-3 text-sm">
+        <summary className="cursor-pointer font-medium">How this works</summary>
+        <dl className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div>
+            <dt className="font-medium">Trigger (row)</dt>
+            <dd className="text-muted">
+              Something that happens: a login, a logout, an order, or a user staying away. Add as many as you need.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium">Channel (column)</dt>
+            <dd className="text-muted">How we notify: WhatsApp, Email or a browser push. Each has its own message.</dd>
+          </div>
+          <div>
+            <dt className="font-medium">Template (cell)</dt>
+            <dd className="text-muted">
+              The message for one trigger on one channel. Create it, test it, then switch it on. Off cells send nothing.
+            </dd>
+          </div>
+        </dl>
+      </details>
+
       <NotificationMatrix actions={actions} />
 
       {editor && (
