@@ -1,5 +1,8 @@
 # StarClinch Notification System — Frontend
 
+**Live:** frontend `https://<project>.vercel.app` · backend API `https://<backend>.onrender.com/api`
+*(fill in after the first production deploy, see "Go-live checklist")*
+
 Next.js app for the StarClinch notification assignment. It has two parts:
 
 - **Website:** users register, log in, log out, book artists, reset their password and subscribe to browser push.
@@ -151,3 +154,26 @@ One-time setup:
    - Secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`
    - Variable: `FRONTEND_URL` = production domain, e.g. `https://frontend-assignment.vercel.app`
 4. Push to `main`.
+
+### Go-live checklist
+
+1. **Vercel env (Production):** `NEXT_PUBLIC_API_URL=https://<backend>.onrender.com/api`,
+   `NEXT_PUBLIC_ONESIGNAL_APP_ID=<prod app id>`, `NEXT_PUBLIC_SITE_NAME=StarClinch Demo`.
+   Preview deployments can use the same API URL. Push won't work on preview domains (different origin), which is
+   expected.
+2. **Close the loop on the backend (Render env):** set `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` and
+   `CSRF_TRUSTED_ORIGINS` to the Vercel production URL, then redeploy the backend. Password-reset links and push
+   click URLs use `FRONTEND_URL`, and the push icon comes from `FRONTEND_URL/icon-192.png`.
+3. **OneSignal:** the production app's Site URL must exactly match the Vercel URL (https, no path).
+4. Check that `https://<project>.vercel.app/OneSignalSDKWorker.js` returns 200. The pipeline's smoke test checks
+   this too.
+5. **Smoke test:**
+   1. Warm the backend (`/api/health/`).
+   2. Register, then subscribe to push.
+   3. Log in as admin. The matrix loads.
+   4. Test send on each channel.
+   5. The browser console shows no CORS errors.
+6. Fill in the live URLs at the top of this README and run the manual test script on production.
+
+Pitfalls: the free Render instance sleeps, so the first request after a while is slow (the app shows "Waking up the
+server…"). `NEXT_PUBLIC_*` changes need a redeploy.
