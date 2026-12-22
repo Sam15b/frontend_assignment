@@ -68,3 +68,30 @@ describe("TemplateEditorSheet · email", () => {
     expect(api.fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe("TemplateEditorSheet · web push", () => {
+  it("prefills, enforces limits and sends title/body/url only", async () => {
+    const api = mockApi([["POST", "/admin/templates/", 201, makeTemplate({ id: 30, channel: "webpush" })]]);
+    const onClose = vi.fn();
+    render(
+      <TemplateEditorSheet trigger={makeTrigger()} channel="webpush" template={null} onClose={onClose} onTest={vi.fn()} />,
+      { wrapper: queryWrapper() },
+    );
+    expect(screen.getByLabelText("Title")).toHaveValue("Welcome back!");
+    expect(screen.getByText("Web")).toBeInTheDocument();
+    expect(screen.getByText("13/64")).toBeInTheDocument();
+
+    const url = screen.getByLabelText("Click URL (optional)");
+    await userEvent.type(url, "shop");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText(/Use a full URL/)).toBeInTheDocument();
+
+    await userEvent.clear(url);
+    await userEvent.type(url, "/shop");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const body = api.bodyOf("POST", "/admin/templates/");
+    expect(body).toMatchObject({ channel: "webpush", title: "Welcome back!", url: "/shop" });
+    expect(body).not.toHaveProperty("subject");
+  });
+});

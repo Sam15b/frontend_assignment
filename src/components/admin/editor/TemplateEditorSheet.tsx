@@ -22,6 +22,7 @@ import { useCreateTemplate, useUpdateTemplate } from "@/lib/queries";
 import type { Channel, Template, Trigger } from "@/lib/types";
 import { extractVariables, fillVariables } from "@/lib/variables";
 import { EmailForm } from "./EmailForm";
+import { WebPushForm } from "./WebPushForm";
 import { WhatsAppForm } from "./WhatsAppForm";
 import { WhatsAppLifecycle } from "./WhatsAppLifecycle";
 
@@ -141,6 +142,7 @@ export function TemplateEditorSheet({ trigger, channel, template, onClose, onTes
             />
           )}
           {channel === "email" && <EmailForm control={control} hasHtml={Boolean(template?.body_html)} />}
+          {channel === "webpush" && <WebPushForm control={control} />}
           {isWhatsApp && <WhatsAppForm control={control} body={values.body} waName={saved?.wa_name ?? null} />}
         </form>
         <aside aria-label="Preview" className="space-y-2">
