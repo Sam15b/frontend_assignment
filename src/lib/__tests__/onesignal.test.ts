@@ -35,6 +35,8 @@ describe("onesignal", () => {
     await Promise.all([mod.initOneSignal(), mod.initOneSignal()]);
     expect(sdk.init).toHaveBeenCalledTimes(1);
     expect(sdk.init.mock.calls[0]).toEqual([expect.objectContaining({ appId: "app-1", serviceWorkerPath: "OneSignalSDKWorker.js" })]);
+    // OneSignal's own slide-down never shows by itself (the app has its own button).
+    expect(sdk.init.mock.calls[0][0].promptOptions.slidedown.prompts[0].autoPrompt).toBe(false);
 
     await mod.linkUser("user_42");
     expect(sdk.login).toHaveBeenCalledWith("user_42");
