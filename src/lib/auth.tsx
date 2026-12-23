@@ -105,10 +105,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
-    const refresh = getRefreshToken();
     try {
-      // While the token is still valid, so the backend can fire `logout`.
-      if (refresh) await api<void>("/auth/logout/", { method: "POST", json: { refresh } });
+      // While the token is still valid, so the backend can fire `logout`. The body is
+      // built per attempt: if the access token has expired, api() refreshes first,
+      // which rotates (and blacklists) the old refresh token, so the retry must send
+      // the new one or the backend ignores the logout and no goodbye is sent.
+      if (getRefreshToken()) {
+        await api<void>("/auth/logout/", {
+          method: "POST",
+          json: () => ({ refresh: getRefreshToken() }),
+        });
+      }
     } finally {
       // OneSignal stays linked on purpose: goodbye and "we miss you" pushes still arrive.
       becomeGuest();

@@ -25,7 +25,11 @@ export class ApiError extends Error {
 export interface ApiOptions extends Omit<RequestInit, "body"> {
   /** Attach the Bearer token and refresh on 401 (default true). */
   auth?: boolean;
-  /** JSON body (serialised for you). */
+  /**
+   * JSON body (serialised for you). Pass a function to build it for each attempt:
+   * the retry after a token refresh then sends fresh values (e.g. the rotated
+   * refresh token on logout).
+   */
   json?: unknown;
 }
 
@@ -39,7 +43,8 @@ const SLOW_REQUEST_MS = 5_000;
 const COLD_START_TOAST = "cold-start";
 
 async function doFetch(path: string, options: ApiOptions): Promise<Response> {
-  const { auth = true, json, headers: extra, ...init } = options;
+  const { auth = true, json: jsonOption, headers: extra, ...init } = options;
+  const json = typeof jsonOption === "function" ? (jsonOption as () => unknown)() : jsonOption;
   const headers = new Headers(extra);
   headers.set("Accept", "application/json");
   if (json !== undefined) headers.set("Content-Type", "application/json");
