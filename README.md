@@ -1,7 +1,23 @@
 # StarClinch Notification System — Frontend
 
-**Live:** frontend `https://<project>.vercel.app` · backend API `https://<backend>.onrender.com/api`
-*(fill in after the first production deploy, see "Go-live checklist")*
+| | |
+|---|---|
+| Live website + admin panel | https://frontendassignment-tau.vercel.app |
+| Backend API (Render) | https://backend-assignment-mkw2.onrender.com/api |
+| Walkthrough video | _added after recording_ |
+
+### Log in as admin
+
+1. Open https://frontendassignment-tau.vercel.app/login. The free Render backend sleeps when idle, so the first
+   request can take 30–60 s (the site shows "Waking up the server…").
+2. Sign in with the demo admin account. Its email and password are shared with the submission; they are not
+   committed here.
+3. Admins land on **Notification Settings** (`/admin/notifications`). **Logs** (`/admin/logs`) shows every send.
+
+For the user side, register at `/register` and click **Enable browser notifications** on the dashboard (not in an
+incognito window: browsers block push there). Logging in and out then fires the Login and Logout triggers.
+
+**Triggers built:** Login, Logout, Not logged in for 1 day, Not logged in for 1 week, Password reset, Order placed.
 
 Next.js app for the StarClinch notification assignment. It has two parts:
 

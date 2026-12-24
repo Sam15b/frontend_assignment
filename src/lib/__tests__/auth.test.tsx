@@ -79,4 +79,27 @@ describe("AuthProvider", () => {
     expect(getRefreshToken()).toBeNull();
     expect(screen.getByText("status:guest")).toBeInTheDocument();
   });
+
+  it("logout after the access token expired sends the rotated refresh token", async () => {
+    setTokens({ access: "a", refresh: "r" });
+    const logoutBodies: unknown[] = [];
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      const authHeader = new Headers(init?.headers).get("Authorization");
+      if (url.endsWith("/auth/token/refresh/")) {
+        return new Response(JSON.stringify({ access: "a2", refresh: "r2" }), { status: 200 });
+      }
+      if (url.endsWith("/auth/logout/")) {
+        if (authHeader !== "Bearer a2") return new Response(JSON.stringify({ detail: "expired" }), { status: 401 });
+        logoutBodies.push(JSON.parse(String(init?.body)));
+        return new Response(null, { status: 204 });
+      }
+      return new Response(JSON.stringify(user), { status: 200 });
+    });
+    renderAuth();
+    await waitFor(() => expect(screen.getByText("status:authenticated")).toBeInTheDocument());
+
+    await act(() => probe.ctx!.logout());
+    expect(logoutBodies).toEqual([{ refresh: "r2" }]);
+    expect(getRefreshToken()).toBeNull();
+  });
 });

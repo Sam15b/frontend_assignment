@@ -77,6 +77,9 @@ export function initOneSignal(): Promise<void> {
     appId: env.oneSignalAppId,
     allowLocalhostAsSecureOrigin: true,
     serviceWorkerPath: "OneSignalSDKWorker.js",
+    // Never auto-show OneSignal's own slide-down: the dashboard's "Enable browser
+    // notifications" button asks for permission when the user chooses to.
+    promptOptions: { slidedown: { prompts: [{ type: "push", autoPrompt: false, delay: {} }] } },
   })
     .then(() => {
       OneSignal.User.PushSubscription.addEventListener("change", readSdkState);
